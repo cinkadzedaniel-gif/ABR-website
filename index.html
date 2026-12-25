@@ -16,7 +16,7 @@ button,a{cursor:pointer}
 a{color:var(--accent);text-underline-offset:3px}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .shell{min-height:100vh;display:grid;grid-template-columns:216px minmax(0,1fr)}
-.sidebar{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:24px;padding:24px 16px;background:var(--panel);border-right:1px solid var(--line)}
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:24px;padding:24px 16px;background:var(--panel);border-right:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:12px}
 .logo{width:36px;height:36px;border:1px solid var(--line);border-radius:var(--radius);display:grid;place-items:center;color:var(--accent);flex:none}
 .brand strong{display:block;font-size:15px;line-height:1.3;font-weight:600}
@@ -158,27 +158,25 @@ button.brand:hover,button.brand[aria-expanded="true"]{background:var(--bg);borde
 .note-section code{font-family:var(--mono)}
 .read-text{line-height:1.65;overflow-wrap:anywhere}
 .task .btn,.task details,.step .check{margin-top:8px}
+
+.admin-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.metric{display:grid;gap:4px;padding:16px}.metric span{color:var(--muted);font-size:13px}.metric b{font:600 26px var(--mono)}.metric small{font-size:12px;color:var(--muted)}
+.admin-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.admin-line,.topic-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.admin-line:last-child,.topic-row:last-child{border-bottom:0}
+.admin-line b{font-family:var(--mono)}
+.admin-record{padding:16px 0;border-bottom:1px solid var(--line)}.admin-record:last-child{border-bottom:0}
+.admin-record .tabs{margin-top:10px}
+.topic-row{justify-content:flex-start}.topic-info{display:grid;gap:4px;flex:1}.topic-info small{color:var(--muted)}
+.topic-signal{width:12px;height:12px;border-radius:50%;flex:none}.topic-signal.red{background:#E25B60}.topic-signal.yellow{background:#D9B84A}.topic-signal.green{background:#3FB950}
+.exam-clock{font:600 38px var(--mono);margin:16px 0;color:var(--accent)}
+.award{padding:20px 0}.award-seal{display:grid;place-items:center;width:78px;height:78px;border:2px solid var(--accent);border-radius:50%;color:var(--accent);font:600 11px var(--mono);text-align:center}
+.award-main{flex:1}.award-main small{color:var(--muted)}
+.admin-columns .preview-block{padding:12px;border:1px solid var(--line);border-radius:var(--radius)}
+@media(max-width:940px){.admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.admin-columns{grid-template-columns:1fr}.admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{body{background:#fff;color:#111}.sidebar,.top,.btn,.role-switch{display:none!important}.shell{display:block}main{max-width:none;padding:0;background:#fff}.card{background:#fff;color:#111;border-color:#bbb;break-inside:avoid}.muted,.subtle{color:#555}}
 </style>
-
-  <link rel="icon" type="image/svg+xml" href="icon.png">
-
-  <style>
-    body { font-family: Arial, sans-serif; margin: 0; }
-    header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 20px;
-      background: #14213D;
-      color: #fff;
-    }
-    .avatar {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%; /* робить аватарку круглою */
-    }
-  </style>
-
 </head>
 <body>
 <div class="shell">
@@ -251,18 +249,145 @@ document.addEventListener('keydown',e=>{
 });
 const paths={home:'M3 10l9-7 9 7v10H3z M9 20v-7h6v7',book:'M3 5c4-1 7 0 9 2 2-2 5-3 9-2v13c-4-1-7 0-9 2-2-2-5-3-9-2z M12 7v13',topics:'M4 5h16M4 12h16M4 19h16',error:'M12 3l10 18H2z M12 9v5 M12 17h.01',win:'M8 3h8v7a4 4 0 0 1-8 0z M8 5H4v3a4 4 0 0 0 4 4 M16 5h4v3a4 4 0 0 1-4 4 M12 14v5 M8 21h8',sun:'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2',arrow:'M4 12h15 M14 7l5 5-5 5'};
 const icon=n=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[n]+'"/></svg>';
-const pages=[['home','Головна','home'],['lessons','Уроки','book'],['topics','Теми','topics'],['mistakes','Помилки','error'],['wins','Перемоги','win'],['sundays','Неділя директора','sun']];
+const pages=[['home','Головна','home'],['orders','Накази','book'],['lessons','Уроки','book'],['topics','Теми','topics'],['mistakes','Помилки','error'],['wins','Перемоги','win'],['sundays','Неділя директора','sun']];
 function route(){return decodeURIComponent(location.hash.slice(1)||'home')}
 function go(r){if(route()===r)render();else location.hash=r}
+const directorKey='always-best-result-director-v1';
+const directorInitial=()=>({version:1,orders:[],taskProof:{},lessonCompleted:{},surprise:null,surpriseAnswers:{},exams:[],meetings:[],awards:[],holidays:[],selfLetter:''});
+let director;
+try{let raw=localStorage.getItem(directorKey);director=raw?JSON.parse(raw):directorInitial();if(!director||director.version!==1)director=directorInitial();director.lessonCompleted??={};director.surpriseAnswers??={};director.taskProof??={}}catch{director=directorInitial()}
+function saveDirector(){try{localStorage.setItem(directorKey,JSON.stringify(director));let e=$('#saved');if(e)e.innerHTML='<i class="dot"></i>Збережено'}catch{notify('Не вдалося зберегти директорський запис.')}}
+function adminBtn(label,action,id='',cls='small'){return btn(label,action,id,cls)}
+function adminField(label,name,value='',type='text',extra=''){return '<label class="field">'+label+(type==='area'?'<textarea name="'+name+'" '+extra+'>'+esc(value)+'</textarea>':'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+extra+'>')+'</label>'}
+function directorPages(){return [['home','Пульт'],['orders','Накази'],['theme-map','Карта тем'],['lessons','Уроки'],['report-card','Табель'],['surprise','Контрольна-сюрприз'],['rehearsal','Іспит-репетиція'],['council','Педрада'],['weekly','Звіт тижня'],['awards','Грамоти й ордени'],['holidays','Канікули'],['sundays','Щоденник неділі'],['school-log','Журнал школи'],['self-letter','Лист собі']]}
+function nextSunday(){let d=parseDay(today());d.setDate(d.getDate()+((7-d.getDay())%7));return localDate(d)}
+function activeOrders(){return director.orders.filter(x=>x.status==='Чинний')}
+function lessonPassCount(){return Object.values(director.taskProof).filter(x=>x&&x.passed&&x.noHint).length}
+function passedFor(l){return l.tasks.reduce((n,t,i)=>n+Number(!!(director.taskProof[l.id+':'+i]?.passed&&director.taskProof[l.id+':'+i]?.noHint)),0)}
+function scoreByTopic(){
+ let groups={};for(const l of data.lessons){if(!l.rating)continue;let k=(l.title||'Без теми').trim();(groups[k]??=[]).push(Number(l.rating))}
+ return groups;
+}
+function validDirector(x){return x&&x.version===1&&Array.isArray(x.orders)&&x.taskProof&&Array.isArray(x.exams)&&Array.isArray(x.meetings)&&Array.isArray(x.awards)&&Array.isArray(x.holidays)}
+function formDirector(title,fields,action,id=''){modalSpec=null;let dk=directorKey+'-draft-'+action+'-'+id;modal.innerHTML='<form id="directorForm" data-draft-key="'+esc(dk)+'"><h2>'+title+'</h2><div class="fields">'+fields+'</div><div class="tabs section"><button class="btn primary" type="submit">Зберегти</button><button class="btn" type="button" data-act="close">Закрити</button></div><input type="hidden" name="action" value="'+action+'"><input type="hidden" name="id" value="'+esc(id)+'"></form>';modal.showModal();try{let saved=JSON.parse(localStorage.getItem(dk)||'{}'),form=$('#directorForm');for(const [name,value] of Object.entries(saved)){if(form.elements[name])form.elements[name].value=value}}catch{}}
+function directorForm(type,id=''){
+ const prior=director.orders.find(x=>x.id===id)||{};
+ if(type==='new-order'||type==='edit-order')return formDirector(id?'Змінити наказ':'Новий наказ',adminField('Номер','number',prior.number||String(director.orders.length+1), 'text','required')+adminField('Текст наказу','text',prior.text||'','area','required')+adminField('Термін','due',prior.due||today(),'date','required')+'<label class="field">Статус<select name="status">'+['Чернетка','Чинний','Виконано','Скасовано'].map(x=>'<option '+(x===(prior.status||'Чернетка')?'selected':'')+'>'+x+'</option>').join('')+'</select></label>',type,id);
+ if(type==='new-surprise')return formDirector('Контрольна-сюрприз',adminField('Назва','title',director.surprise?.title||'Контрольна')+adminField('Дата відкриття учню','date',director.surprise?.date||'2027-01-17','date','required')+adminField('Задачі, кожна з нового рядка','tasks',director.surprise?.tasks?.join('\n')||'','area','required'),type);
+ if(type==='new-exam')return formDirector('Новий іспит-репетиція',adminField('Назва','title','Іспит-репетиція','text','required')+adminField('Дата','date',today(),'date','required')+adminField('Тривалість у хвилинах','minutes','90','number','min="1" max="600" required')+adminField('Задачі, кожна з нового рядка','tasks','','area','required'),type);
+ if(type==='new-meeting')return formDirector('Педрада',adminField('Дата (неділя)','date',nextSunday(),'date','required')+adminField('Що вийшло','good','','area','required')+adminField('Де схибив учитель','teacherError','','area','required')+adminField('Що змінити','change','','area','required')+adminField('Похвала учню','praise','','area','required')+adminField('Порада учню','advice','','area','required'),type);
+ if(type==='new-award')return formDirector('Грамота або орден','<label class="field">Відзнака<select name="kind"><option>Грамота</option><option>Орден</option></select></label>'+adminField('Назва','title','','text','required')+adminField('За що відзначено','reason','','area','required')+adminField('Дата','date',today(),'date','required'),type);
+ if(type==='new-holiday')return formDirector('Канікули за наказом',adminField('Перший день','from',today(),'date','required')+adminField('Останній день','to',today(),'date','required')+adminField('Наказ / підстава','order','','text','required'),type);
+ if(type==='edit-letter')return formDirector('Лист собі',adminField('Текст листа','text',director.selfLetter,'area','required'),type);
+}
+function handleDirectorForm(form){
+ let v=Object.fromEntries(new FormData(form)),id=v.id,draftKey=form.dataset.draftKey;
+ if(v.action==='new-order'||v.action==='edit-order'){if(!v.number.trim()||!v.text.trim())return notify('Додайте номер і текст наказу.');let old=director.orders.find(x=>x.id===id);if(old)Object.assign(old,{number:v.number,text:v.text,due:v.due,status:v.status});else director.orders.push({id:uid(),number:v.number,text:v.text,due:v.due,status:v.status})}
+ if(v.action==='new-surprise'){let tasks=v.tasks.split('\n').map(x=>x.trim()).filter(Boolean);if(!tasks.length)return notify('Додайте хоча б одну задачу.');director.surprise={id:uid(),title:v.title,date:v.date,tasks};director.surpriseAnswers={}}
+ if(v.action==='new-exam'){let tasks=v.tasks.split('\n').map(x=>x.trim()).filter(Boolean);if(!tasks.length)return notify('Додайте хоча б одну задачу.');director.exams.push({id:uid(),title:v.title,date:v.date,minutes:Math.max(1,Number(v.minutes)||90),tasks,status:'scheduled',results:Array(tasks.length).fill(false),startedAt:0,pausedAt:0,pausedTotal:0,elapsed:0})}
+ if(v.action==='new-meeting'){if(parseDay(v.date).getDay()!==0)return notify('Для педради виберіть неділю.');director.meetings.push({id:uid(),date:v.date,good:v.good,teacherError:v.teacherError,change:v.change,praise:v.praise,advice:v.advice})}
+ if(v.action==='new-award')director.awards.push({id:uid(),kind:v.kind,title:v.title,reason:v.reason,date:v.date});
+ if(v.action==='new-holiday'){if(v.to<v.from)return notify('Останній день має бути після першого.');director.holidays.push({id:uid(),from:v.from,to:v.to,order:v.order})}
+ if(v.action==='edit-letter')director.selfLetter=v.text;
+ try{localStorage.removeItem(draftKey)}catch{}saveDirector();modal.close();render();notify('Збережено');
+}
+let examClockInterval=null;
+function startExamClock(){
+ if(examClockInterval)clearInterval(examClockInterval);
+ let [page,id]=route().split('/');let x=director.exams.find(a=>a.id===id);
+ if(!x||x.status!=='started'||x.pausedAt)return;
+ examClockInterval=setInterval(()=>{let el=$('#examClock');if(!el){clearInterval(examClockInterval);examClockInterval=null;return}let rem=Math.max(0,x.minutes*60-Math.floor((Date.now()-x.startedAt-x.pausedTotal)/1000));el.textContent=String(Math.floor(rem/60)).padStart(2,'0')+':'+String(rem%60).padStart(2,'0');if(rem===0){x.elapsed=x.minutes*60;x.status='finished';saveDirector();render()}},1000);
+}
+function directorAction(action,id){
+ if(action==='new-order'||action==='new-surprise'||action==='new-exam'||action==='new-meeting'||action==='new-award'||action==='new-holiday'||action==='edit-letter'||action==='edit-order')return directorForm(action,id);
+ if(action==='delete-order'&&confirm('Видалити наказ?'))director.orders=director.orders.filter(x=>x.id!==id);
+ if(action==='delete-surprise'&&confirm('Видалити контрольну?'))director.surprise=null;
+ if(action==='delete-meeting'&&confirm('Видалити запис педради?'))director.meetings=director.meetings.filter(x=>x.id!==id);
+ if(action==='delete-award'&&confirm('Видалити відзнаку?'))director.awards=director.awards.filter(x=>x.id!==id);
+ if(action==='delete-holiday'&&confirm('Видалити канікули?'))director.holidays=director.holidays.filter(x=>x.id!==id);
+ if(action==='print'){window.print();return}
+ if(action==='open-exam'){go(role==='director'?'rehearsal/'+id:'exam/'+id);return}
+ let x=director.exams.find(a=>a.id===id);
+ if(x&&action==='exam-start'){x.status='started';x.startedAt=Date.now();x.pausedTotal=0}
+ if(x&&action==='exam-pause'&&!x.pausedAt)x.pausedAt=Date.now();
+ if(x&&action==='exam-resume'&&x.pausedAt){x.pausedTotal+=Date.now()-x.pausedAt;x.pausedAt=0}
+ if(x&&action==='exam-finish'){x.elapsed=Math.floor(((x.pausedAt||Date.now())-x.startedAt-x.pausedTotal)/1000);x.status='finished'}
+ if(action.startsWith('exam-')&&x){saveDirector();render()}
+ if(action.startsWith('delete-')){saveDirector();render()}
+}
+
+function dashboard(){
+ let days=Math.max(0,Math.ceil((Date.UTC(2027,0,17)-Date.UTC(...today().split('-').map((v,i)=>Number(v)-(i===1?1:0))))/86400000));
+ let groups=scoreByTopic(),avg=data.lessons.filter(x=>x.rating).length?(data.lessons.reduce((n,x)=>n+(Number(x.rating)||0),0)/data.lessons.filter(x=>x.rating).length).toFixed(1):'—';
+ let due=director.orders.filter(o=>o.status==='Чинний'&&o.due&&o.due<=addDays(today(),7)).map(o=>({text:'Наказ №'+o.number+' · '+o.due,action:'orders'}));
+ for(const l of data.lessons.filter(x=>!x.done&&x.date<=addDays(today(),3)&&!isHoliday(x.date)))due.push({text:'Урок №'+l.number+' · '+(l.title||'Без теми'),action:'lessons'});
+ if(director.surprise&&director.surprise.date>today()&&director.surprise.date<=addDays(today(),7))due.push({text:'Контрольна-сюрприз · '+format(director.surprise.date),action:'surprise'});
+ let up=due.slice(0,3);
+ return '<div class="workspace-intro"><div class="eyebrow">Пульт директора</div><h1>Школа підготовки</h1><p class="lead">Огляд навчання, результатів і найближчих справ.</p></div><section class="admin-metrics"><article class="card metric"><span>До олімпіади</span><b>'+days+'</b><small>днів · 17.01.2027</small></article><article class="card metric"><span>Пройдені уроки</span><b>'+data.lessons.filter(x=>x.done).length+'</b><small>із '+data.lessons.length+'</small></article><article class="card metric"><span>Зараховані задачі</span><b>'+lessonPassCount()+'</b><small>без підказок</small></article><article class="card metric"><span>Середня оцінка</span><b>'+avg+'</b><small>із 12</small></article></section>'+
+ '<div class="admin-columns"><section class="card"><div class="row"><h2>Середня оцінка за темами</h2>'+adminBtn('Карта тем','go','theme-map')+'</div>'+(Object.keys(groups).length?Object.entries(groups).map(([k,v])=>'<div class="admin-line"><span>'+esc(k)+'</span><b>'+ (v.reduce((a,b)=>a+b,0)/v.length).toFixed(1)+'</b></div>').join(''):'<p class="empty">Оцінки з’являться після уроків.</p>')+'</section><section class="card"><h2>Термінові справи</h2>'+(up.length?up.map(x=>'<div class="admin-line">'+adminBtn(esc(x.text),'go',x.action)+'</div>').join(''):'<p class="empty">На найближчі дні все сплановано.</p>')+'</section></div>'+
+ '<section class="card section"><div class="row"><h2>Чинні накази</h2>'+adminBtn('Усі накази','go','orders')+'</div>'+(activeOrders().length?activeOrders().map(orderView).join(''):'<p class="empty">Чинних наказів немає.</p>')+'</section>';
+}
+function addDays(day,n){let d=parseDay(day);d.setDate(d.getDate()+n);return localDate(d)}
+function orderView(o){return '<article class="admin-record"><div class="row"><h3>Наказ №'+esc(o.number)+'</h3>'+chip(o.status)+'</div><p class="pre">'+esc(o.text)+'</p><small class="subtle">Термін: '+format(o.due)+'</small>'+(role==='director'?'<div class="tabs">'+adminBtn('Змінити','edit-order',o.id)+adminBtn('Видалити','delete-order',o.id,'small danger')+'</div>':'')+'</article>'}
+function ordersPage(){return '<div class="pagehead row"><div><div class="eyebrow">Розпорядження школи</div><h1>Накази</h1></div>'+(role==='director'?adminBtn('+ Новий наказ','new-order','','primary'):'')+'</div>'+(role==='director'?'<div class="card">'+(director.orders.length?director.orders.slice().reverse().map(orderView).join(''):'<p class="empty">Наказів поки немає.</p>')+'</div>':'<div class="card">'+(activeOrders().length?activeOrders().map(orderView).join(''):'<p class="empty">Чинних наказів немає.</p>')+'</div>')}
+function isHoliday(day){return director.holidays.some(h=>day>=h.from&&day<=h.to)}
+function topicStatus(l){let total=l.tasks.length,passed=passedFor(l);return total&&passed===total?'green':passed||l.done||l.started?'yellow':'red'}
+function themeMap(){return '<div class="pagehead"><div class="eyebrow">Успіх за задачами без підказок</div><h1>Карта тем</h1><p class="lead">Зелена тема має всі задачі зарахованими без підказок.</p></div><div class="card">'+(data.lessons.length?data.lessons.map(l=>'<div class="topic-row"><span class="topic-signal '+topicStatus(l)+'"></span><div class="topic-info"><strong>'+esc(l.title||'Без теми')+'</strong><small>Задачі: '+passedFor(l)+' / '+l.tasks.length+' · оцінка '+(l.rating||'—')+'</small></div>'+adminBtn('Відкрити','open',l.id)+'</div>').join(''):'<p class="empty">Додайте перший урок.</p>')+'</div>'}
+function reportCard(){return '<div class="pagehead"><div class="eyebrow">Успішність</div><h1>Табель</h1></div><div class="card tablewrap"><table><thead><tr><th>№</th><th>Дата</th><th>Тема</th><th>Статус</th><th>Задачі без підказки</th><th>Оцінка</th></tr></thead><tbody>'+data.lessons.map(l=>'<tr><td>'+l.number+'</td><td>'+format(l.date)+'</td><td>'+esc(l.title)+'</td><td>'+chip(status(l))+'</td><td>'+passedFor(l)+' / '+l.tasks.length+'</td><td>'+(l.rating?l.rating+'/12':'—')+'</td></tr>').join('')+'</tbody></table></div>'}
+function surprisePage(){
+ const s=director.surprise,available=s&&today()>=s.date;
+ if(role==='teacher')return '<div class="pagehead"><div class="eyebrow">Контрольна призначена учню</div><h1>'+esc(s?.title||'Контрольна-сюрприз')+'</h1><p class="lead">Учень побачить завдання '+format(s?.date)+'</p></div><div class="card">'+(s?s.tasks.map((t,i)=>'<article class="admin-record"><h3>Задача '+(i+1)+'</h3><p class="pre">'+esc(t)+'</p></article>').join(''):'<p class="empty">Контрольну ще не створено.</p>')+'</div>';
+ if(role==='director')return '<div class="pagehead row"><div><div class="eyebrow">Прихована до вибраної дати для учня</div><h1>Контрольна-сюрприз</h1></div>'+adminBtn(s?'Змінити контрольну':'Створити контрольну','new-surprise','','primary')+'</div>'+(s?'<section class="card"><h2>'+esc(s.title)+'</h2><p class="muted">Відкриється '+format(s.date)+' · задач '+s.tasks.length+'</p>'+s.tasks.map((t,i)=>'<div class="admin-record"><strong>Задача '+(i+1)+'</strong><p class="pre">'+esc(t)+'</p></div>').join('')+adminBtn('Видалити контрольну','delete-surprise',s.id,'small danger')+'</section>':'<div class="card empty">Контрольної ще немає.</div>');
+ if(!available)return '<div class="pagehead"><div class="eyebrow">Самостійна робота</div><h1>Контрольна</h1></div><section class="card"><h2>Тут поки немає нових завдань</h2><p class="muted">Перевір сюди після призначеної дати.</p></section>';
+ return '<div class="pagehead"><div class="eyebrow">Самостійна робота</div><h1>'+esc(s.title)+'</h1><p class="lead">Відкрито '+format(s.date)+'</p></div><div class="card">'+s.tasks.map((t,i)=>'<div class="admin-record"><h3>Задача '+(i+1)+'</h3><p class="pre">'+esc(t)+'</p>'+field('Мій розв’язок','surpriseAnswers.'+i,director.surpriseAnswers[s.id+':'+i]||'','area')+'</div>').join('')+'</div>';
+}
+function examsPage(){
+ if(role==='director')return '<div class="pagehead row"><div><div class="eyebrow">Пробне змагання</div><h1>Іспит-репетиція</h1></div>'+adminBtn('+ Створити іспит','new-exam','','primary')+'</div><div class="card">'+(director.exams.length?director.exams.slice().reverse().map(x=>'<div class="admin-record"><div class="row"><h3>'+esc(x.title)+'</h3>'+chip(x.status)+'</div><p class="muted">'+format(x.date)+' · '+x.minutes+' хв · '+x.tasks.length+' задач</p>'+adminBtn(x.status==='started'?'Відкрити протокол':'Переглянути','open-exam',x.id)+'</div>').join(''):'<p class="empty">Іспитів поки немає.</p>')+'</div>';
+ return '<div class="pagehead"><div class="eyebrow">Практика олімпіади</div><h1>Іспит-репетиція</h1></div><div class="card">'+(director.exams.length?director.exams.filter(x=>x.date<=today()||x.status==='started').map(x=>'<div class="admin-record"><div class="row"><h2>'+esc(x.title)+'</h2>'+chip(x.status)+'</div>'+adminBtn(x.status==='started'?'Продовжити':'Переглянути протокол','open-exam',x.id,'primary')+'</div>').join(''):'<p class="empty">Іспит ще не призначено.</p>')+'</div>';
+}
+function examPage(id){
+ let x=director.exams.find(a=>a.id===id);if(!x)return '<p>Іспит не знайдено.</p>';
+ const elapsed=x.status==='finished'?x.elapsed:Math.max(0,Math.floor(((x.pausedAt||Date.now())-x.startedAt-x.pausedTotal)/1000));
+ const remain=Math.max(0,x.minutes*60-elapsed);
+ return '<div class="back">'+adminBtn('← До іспитів','go','rehearsal')+'</div><div class="eyebrow">Протокол · '+format(x.date)+'</div><h1>'+esc(x.title)+'</h1><div class="exam-clock" id="examClock">'+String(Math.floor(remain/60)).padStart(2,'0')+':'+String(remain%60).padStart(2,'0')+'</div><div class="card">'+x.tasks.map((t,i)=>'<div class="admin-record"><h3>Задача '+(i+1)+'</h3><p class="pre">'+esc(t)+'</p><label class="check"><input type="checkbox" data-exam-task="'+i+'" '+(x.results[i]?'checked':'')+'>Розв’язано</label></div>').join('')+'<div class="tabs">'+(x.status==='scheduled'?adminBtn('Почати іспит','exam-start',x.id,'primary'):'')+(x.status==='started'?(x.pausedAt?adminBtn('Продовжити','exam-resume',x.id,'primary'):adminBtn('Пауза через тривогу','exam-pause',x.id,'small')):'')+(x.status==='started'?adminBtn('Завершити й зберегти протокол','exam-finish',x.id,'small'):'')+'</div>'+ (x.status==='finished'?'<p class="section">Результат: '+x.results.filter(Boolean).length+' / '+x.tasks.length+' задач · Витрачено '+Math.floor(x.elapsed/60)+' хв</p>':'')+'</div>';
+}
+function meetingPage(){
+ return '<div class="pagehead row"><div><div class="eyebrow">Щотижнева рефлексія</div><h1>Педрада</h1></div>'+adminBtn('+ Запис педради','new-meeting','','primary')+'</div><div class="card">'+(director.meetings.length?director.meetings.slice().reverse().map(m=>'<article class="admin-record"><div class="row"><h3>Педрада · '+format(m.date)+'</h3>'+adminBtn('Видалити','delete-meeting',m.id,'small danger')+'</div><div class="admin-columns">'+[['Що вийшло',m.good],['Де схибив учитель',m.teacherError],['Що змінити',m.change],['Похвала учню',m.praise],['Порада учню',m.advice]].map(([h,v])=>'<div class="preview-block"><h3>'+h+'</h3><p class="pre">'+esc(v)+'</p></div>').join('')+'</div></article>').join(''):'<p class="empty">Архів педрад порожній.</p>')+'</div>';
+}
+function weekBounds(offset=0){let d=parseDay(today()),wd=(d.getDay()+6)%7;d.setDate(d.getDate()-wd+offset*7);let from=localDate(d);d.setDate(d.getDate()+6);return {from,to:localDate(d)}}
+function holidayDaysIn(w){let n=0;for(const h of director.holidays){let from=h.from>w.from?h.from:w.from,to=h.to<w.to?h.to:w.to;if(from<=to){let d=parseDay(from),end=parseDay(to);while(d<=end){n++;d.setDate(d.getDate()+1)}}}return n}
+function weeklyPage(){
+ let now=weekBounds(),prev=weekBounds(-1),summ=(w)=>{let ls=data.lessons.filter(l=>l.date>=w.from&&l.date<=w.to),proof=Object.values(director.taskProof).filter(x=>x?.passed&&x.completedAt>=w.from&&x.completedAt<=w.to).length,completed=ls.filter(l=>l.done&&(director.lessonCompleted[l.id]||l.date)>=w.from&&(director.lessonCompleted[l.id]||l.date)<=w.to).length;return {lessons:completed,tasks:proof,holidays:holidayDaysIn(w),score:ls.filter(l=>l.rating).length?(ls.reduce((n,l)=>n+(Number(l.rating)||0),0)/ls.filter(l=>l.rating).length).toFixed(1):'—'}},a=summ(now),b=summ(prev);
+ return '<div class="pagehead row"><div><div class="eyebrow">Порівняння тижнів</div><h1>Звіт тижня</h1><p class="lead">'+format(now.from)+' — '+format(now.to)+'</p></div>'+adminBtn('Друк','print','','primary')+'</div><div class="card tablewrap"><table><thead><tr><th>Показник</th><th>Цей тиждень</th><th>Минулий</th><th>Зміна</th></tr></thead><tbody>'+[['Завершені уроки',a.lessons,b.lessons],['Зараховані задачі без підказки',a.tasks,b.tasks],['Середня оцінка',a.score,b.score],['Дні канікул за наказом',a.holidays,b.holidays]].map(([k,v,last])=>'<tr><td>'+k+'</td><td>'+v+'</td><td>'+last+'</td><td>'+ (typeof v==='number'&&typeof last==='number'?(v-last>0?'+':'')+(v-last):'—')+'</td></tr>').join('')+'</tbody></table></div><p class="muted section">Порівняння підсумовує збережені уроки та позначені задачі без підказки.</p>';
+}
+function awardsPage(){
+ return '<div class="pagehead row"><div><div class="eyebrow">Досягнення учня</div><h1>Грамоти та ордени</h1></div>'+(role==='director'?adminBtn('+ Додати відзнаку','new-award','','primary'):'')+(director.awards.length?adminBtn('Друк','print','','small'):'')+'</div><div class="card">'+(director.awards.length?director.awards.slice().reverse().map(a=>'<article class="admin-record award"><div class="row"><span class="award-seal">'+(a.kind==='Орден'?'ОРДЕН':'ГРАМОТА')+'</span><div class="award-main"><small>'+esc(a.kind)+' · '+format(a.date)+'</small><h2>'+esc(a.title)+'</h2><p class="muted">'+esc(a.reason)+'</p></div>'+(role==='director'?adminBtn('Видалити','delete-award',a.id,'small danger'):'')+'</div></article>').join(''):'<p class="empty">Відзнак поки немає.</p>')+'</div>';
+}
+function holidaysPage(){
+ return '<div class="pagehead row"><div><div class="eyebrow">Навчальний календар</div><h1>Канікули</h1></div>'+adminBtn('+ За наказом','new-holiday','','primary')+'</div><div class="card"><p class="muted">Дати канікул позначають дні відпочинку та враховуються у звітах як вільні дні.</p>'+(director.holidays.length?director.holidays.slice().reverse().map(h=>'<article class="admin-record"><div class="row"><div><h3>'+format(h.from)+' — '+format(h.to)+'</h3><p>'+esc(h.order)+'</p></div>'+adminBtn('Видалити','delete-holiday',h.id,'small danger')+'</div></article>').join(''):'<p class="empty">Канікули не призначено.</p>')+'</div>';
+}
+function schoolLog(){let rows=[...data.lessons.map(l=>({date:l.date,type:'Урок',title:'№'+l.number+' · '+l.title})),...director.orders.map(o=>({date:o.due,type:'Наказ',title:'№'+o.number+' · '+o.text})),...director.awards.map(a=>({date:a.date,type:'Відзнака',title:a.kind+' · '+a.title})),...director.holidays.map(h=>({date:h.from,type:'Канікули',title:h.order+' · до '+format(h.to)}))].sort((a,b)=>(b.date||'').localeCompare(a.date||''));return '<div class="pagehead"><div class="eyebrow">Хронологія</div><h1>Журнал школи</h1></div><div class="card">'+(rows.length?rows.map(r=>'<div class="admin-line"><span class="subtle">'+format(r.date)+'</span><span class="role-tag">'+r.type+'</span><span>'+esc(r.title)+'</span></div>').join(''):'<p class="empty">Журнал поки порожній.</p>')+'</div>'}
+function selfLetterPage(){let unlocked=today()>='2027-01-17';if(!unlocked)return '<div class="pagehead row"><div><div class="eyebrow">Особистий лист</div><h1>Лист собі</h1></div>'+adminBtn('Написати лист','edit-letter','','primary')+'</div><div class="card"><p>Лист відкриється 17 січня 2027 року.</p><p class="muted section">До відкриття залишилося '+Math.max(0,Math.ceil((Date.UTC(2027,0,17)-Date.UTC(...today().split('-').map((v,i)=>Number(v)-(i===1?1:0))))/86400000))+' днів.</p></div>';
+ return '<div class="pagehead row"><div><div class="eyebrow">Написано раніше</div><h1>Лист собі</h1></div>'+adminBtn('Змінити лист','edit-letter','','small')+'</div><div class="card">'+(director.selfLetter?'<div class="read-text pre">'+esc(director.selfLetter)+'</div>':'<p class="empty">Листа ще не написано.</p>')+'</div>'
+}
+function adminRoute(page,id){return page==='home'?dashboard():page==='lessons'?lessons():page==='orders'?ordersPage():page==='theme-map'?themeMap():page==='report-card'?reportCard():page==='surprise'?surprisePage():page==='rehearsal'?id?examPage(id):examsPage():page==='council'?meetingPage():page==='weekly'?weeklyPage():page==='awards'?awardsPage():page==='holidays'?holidaysPage():page==='sundays'?collection('sundays'):page==='school-log'?schoolLog():page==='self-letter'?selfLetterPage():null}
+
 function render(){
- let r=route(),[page,id]=r.split('/');if(!pages.some(p=>p[0]===page)&&page!=='lesson')page='home';
- if(page==='sundays'&&role!=='director'){location.hash='home';return}
- $('#nav').innerHTML=pages.filter(([k])=>role==='director'||k!=='sundays').map(([k,t,i])=>'<button data-go="'+k+'" class="'+(page===k||page==='lesson'&&k==='lessons'?'active':'')+'">'+icon(i)+t+'</button>').join('');
+ let r=route(),[page,id]=r.split('/');if(role==='director'&&directorPages().some(x=>x[0]===page)){let out=adminRoute(page,id);$('#nav').innerHTML=directorPages().map(([k,label])=>'<button data-go="'+k+'" class="'+(page===k?'active':'')+'">'+label+'</button>').join('');$('#today').textContent=new Date().toLocaleDateString('uk-UA',{weekday:'long',day:'numeric',month:'long',year:'numeric'});updateRoleUI();$('#import').classList.remove('hidden');$('#app').innerHTML=out;window.scrollTo(0,0);if(page==='rehearsal'&&id)startExamClock();return}if(!pages.some(p=>p[0]===page)&&!['lesson','exam','surprise','orders','rehearsal','awards'].includes(page))page='home';
+ if(page==='sundays'&&role!=='director'||role==='student'&&page==='surprise'&&(!director.surprise||today()<director.surprise.date)){location.hash='home';return}
+ if(page==='exam'&&role!=='director'){let ex=director.exams.find(x=>x.id===id);if(!ex||ex.date>today()&&ex.status==='scheduled'){location.hash='home';return}}
+ let commonPages=pages.filter(([k])=>role==='director'||k!=='sundays');
+ if(role!=='director')commonPages=commonPages.filter(([k])=>k!=='orders');
+ if(role==='teacher'||role==='student'&&director.surprise&&today()>=director.surprise.date)commonPages.push(['surprise','Контрольна','book']);
+ if(role==='teacher'||role==='student'&&activeOrders().length)commonPages.push(['orders','Накази','book']);
+ if(role!=='director'&&director.exams.length)commonPages.push(['rehearsal','Іспит-репетиція','book']);
+ if(role==='student'&&director.awards.length)commonPages.push(['awards','Грамоти','win']);
+ $('#nav').innerHTML=commonPages.map(([k,t,i])=>'<button data-go="'+k+'" class="'+(page===k||page==='lesson'&&k==='lessons'?'active':'')+'">'+icon(i)+t+'</button>').join('');
  $('#today').textContent=new Date().toLocaleDateString('uk-UA',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  updateRoleUI();
  $('#import').classList.toggle('hidden',role!=='director');
- let html=page==='home'?(role==='student'?home():role==='teacher'?teacherHome():directorHome()):page==='lessons'?lessons():page==='lesson'?(role==='teacher'?teacherPage(id):role==='director'?directorPage(id):lessonPage(id)):collection(page);
- $('#app').innerHTML=html;window.scrollTo(0,0);
+ let html=page==='home'?(role==='student'?home():role==='teacher'?teacherHome():directorHome()):page==='orders'?ordersPage():page==='surprise'?surprisePage():page==='rehearsal'?examsPage():page==='awards'?awardsPage():page==='lessons'?lessons():page==='lesson'?(role==='teacher'?teacherPage(id):role==='director'?directorPage(id):lessonPage(id)):collection(page);
+ $('#app').innerHTML=html;window.scrollTo(0,0);if(page==='exam')startExamClock();
 }
 const btn=(label,action,id='',cls='')=>'<button class="btn '+cls+'" data-act="'+action+'" data-id="'+esc(id)+'">'+label+'</button>';
 const chip=t=>'<span class="chip">'+esc(t)+'</span>';
@@ -271,15 +396,15 @@ function status(l){return l.done?'Завершено':l.started?'У процес
 function home(){
  const days=Math.ceil((Date.UTC(2027,0,17)-Date.UTC(...today().split('-').map((v,i)=>Number(v)-(i===1?1:0))))/86400000);
  let l=nextLesson(),due=data.mistakes.filter(m=>!m.fixed&&(!m.date||m.date<=today()));
- let homework=data.lessons.filter(x=>x.homework&&!x.homeDone);
- return '<div class="eyebrow">Особистий кабінет</div><h1>Головна</h1><p class="lead">Щоденник підготовки до олімпіади з Python.</p><div class="hero"><section class="card feature"><div class="eyebrow">Поточний урок</div>'+(l?'<h2>'+esc(l.title||'Без назви')+'</h2><p class="muted mono">Урок №'+esc(l.number)+' · '+format(l.date)+'</p>'+btn((l.started?'Продовжити урок':'Почати урок')+icon('arrow'),'open',l.id,'primary'):'<h2>Уроків немає</h2>'+'<p class="empty">Очікуйте наступного уроку від учителя.</p>')+'</section><section class="card count"><span class="eyebrow">До олімпіади</span><b>'+Math.max(0,days)+'</b><span class="muted">'+(days<0?'Дата минула':'днів')+'</span><small>17.01.2027</small></section></div><div class="home-details"><section class="card"><div class="row"><h2>Помилки на сьогодні</h2>'+btn('Усі','go','mistakes','small')+'</div>'+(due.length?due.map(m=>'<div class="listitem"><h3>'+esc(m.title)+'</h3><p class="muted pre">'+esc(m.text)+'</p>'+btn('Виправлено','fix',m.id,'small')+'</div>').join(''):'<p class="empty">На сьогодні немає помилок для повторення.</p>')+'</section><section class="card"><h2>Домашнє</h2>'+(homework.length?homework.map(x=>'<div class="listitem"><h3>'+esc(x.title)+'</h3><p class="pre muted">'+esc(x.homework)+'</p>'+btn('Відкрити урок','open',x.id,'small')+'</div>').join(''):'<p class="empty">Немає невиконаних домашніх завдань.</p>')+'</section></div>';
+ let homework=data.lessons.filter(x=>x.homework&&!x.homeDone),feedback=director.meetings.at(-1);
+ return '<div class="eyebrow">Особистий кабінет</div><h1>Головна</h1><p class="lead">Щоденник підготовки до олімпіади з Python.</p><div class="hero"><section class="card feature"><div class="eyebrow">Поточний урок</div>'+(l?'<h2>'+esc(l.title||'Без назви')+'</h2><p class="muted mono">Урок №'+esc(l.number)+' · '+format(l.date)+'</p>'+btn((l.started?'Продовжити урок':'Почати урок')+icon('arrow'),'open',l.id,'primary'):'<h2>Уроків немає</h2>'+'<p class="empty">Очікуйте наступного уроку від учителя.</p>')+'</section><section class="card count"><span class="eyebrow">До олімпіади</span><b>'+Math.max(0,days)+'</b><span class="muted">'+(days<0?'Дата минула':'днів')+'</span><small>17.01.2027</small></section></div><div class="home-details"><section class="card"><div class="row"><h2>Помилки на сьогодні</h2>'+btn('Усі','go','mistakes','small')+'</div>'+(due.length?due.map(m=>'<div class="listitem"><h3>'+esc(m.title)+'</h3><p class="muted pre">'+esc(m.text)+'</p>'+btn('Виправлено','fix',m.id,'small')+'</div>').join(''):'<p class="empty">На сьогодні немає помилок для повторення.</p>')+'</section><section class="card"><h2>Домашнє</h2>'+(homework.length?homework.map(x=>'<div class="listitem"><h3>'+esc(x.title)+'</h3><p class="pre muted">'+esc(x.homework)+'</p>'+btn('Відкрити урок','open',x.id,'small')+'</div>').join(''):'<p class="empty">Немає невиконаних домашніх завдань.</p>')+'</section></div>'+(feedback&&(feedback.praise||feedback.advice)?'<section class="card section"><div class="eyebrow">Відгук з педради</div><h2>Для тебе</h2><div class="admin-columns">'+(feedback.praise?'<div><h3>Похвала</h3><p class="pre">'+esc(feedback.praise)+'</p></div>':'')+(feedback.advice?'<div><h3>Порада</h3><p class="pre">'+esc(feedback.advice)+'</p></div>':'')+'</div></section>':'');
 }
 function workRow(l,label='Відкрити'){
  return '<div class="work-row"><div><h3>'+esc(l.title||'Без назви')+'</h3><p class="muted">№'+esc(l.number)+' · '+format(l.date)+' · '+status(l)+'</p></div>'+btn(label,'open',l.id,'small')+'</div>';
 }
 function sortedLessons(){return [...data.lessons].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.number-b.number)}
 function directorHome(){
- const ls=sortedLessons(),planned=ls.filter(l=>!l.done),done=ls.filter(l=>l.done);
+ const ls=sortedLessons(),planned=ls.filter(l=>!l.done&&!isHoliday(l.date)),done=ls.filter(l=>l.done);
  return '<div class="workspace-intro"><div class="eyebrow">Простір директора</div><h1>План навчання</h1><p class="lead">Розклад уроків і підсумки підготовки до олімпіади.</p></div>'+
  '<div class="row">'+btn('+ Запланувати урок','newLesson','','primary')+btn('Усі уроки','go','lessons','small')+'</div>'+
  '<div class="workspace-grid"><section class="card"><h2>Заплановані уроки</h2><div class="work-list">'+(planned.length?planned.map(l=>workRow(l,'Переглянути')).join(''):'<p class="empty">Немає запланованих уроків.</p>')+'</div></section>'+
@@ -362,7 +487,7 @@ function lessonPage(id){
  let l=data.lessons.find(x=>x.id===id);if(!l)return '<div class="card">Урок не знайдено. '+btn('До уроків','go','lessons')+'</div>';
  let video=safeUrl(l.video),yt=youtube(video);
  const step=(n,title,body)=>'<section class="card step section" id="step'+n+'"><div class="stephead"><h2><span class="stepnum">'+n+'</span>'+title+'</h2>'+(n<=7?'<label class="check subtle"><input type="checkbox" data-step="'+(n-1)+'" '+(l.steps[n-1]?'checked':'')+'>Готово</label>':'')+'</div>'+body+'</section>';
- let tasks=l.tasks.map((t,i)=>'<div class="task"><h3>Задача '+(i+1)+'</h3>'+readText(t.text)+(safeUrl(t.url)?'<a class="btn small" target="_blank" rel="noopener" href="'+esc(safeUrl(t.url))+'">Відкрити задачу ↗</a>':'')+(t.hint?'<details><summary>Показати підказку</summary><div class="hint pre">'+esc(t.hint)+'</div></details>':'')+'</div>').join('');
+ let tasks=l.tasks.map((t,i)=>{let proof=director.taskProof[l.id+':'+i]||{};return '<div class="task"><h3>Задача '+(i+1)+'</h3>'+readText(t.text)+(safeUrl(t.url)?'<a class="btn small" target="_blank" rel="noopener" href="'+esc(safeUrl(t.url))+'">Відкрити задачу ↗</a>':'')+(t.hint?'<details data-hint-task="'+i+'"><summary>Показати підказку</summary><div class="hint pre">'+esc(t.hint)+'</div></details>':'')+'<label class="check task-proof"><input type="checkbox" data-no-hint="'+i+'" '+(proof.noHint?'checked':'')+'>Розв’язав без підказки</label>'+adminBtn(proof.passed?'Скасувати зарахування':'Зарахувати задачу','task-proof',String(i))+'</div>'}).join('');
  return '<div class="back">'+btn('← До уроків','go','lessons','small')+'</div><div class="eyebrow">Урок №'+esc(l.number)+'</div><h1>'+esc(l.title||'Без назви')+'</h1><p class="lead">'+format(l.date)+' · '+status(l)+'</p><div class="progress"><i style="width:'+l.steps.filter(Boolean).length/7*100+'%"></i></div><p class="subtle">Кроків виконано: '+l.steps.filter(Boolean).length+' із 7</p><div class="row section">'+btn('До збереженого кроку','resume',l.id,'small')+'</div>'+
  '<div class="lesson-layout"><aside class="step-nav" aria-label="Кроки уроку"><div class="eyebrow">Кроки уроку</div>'+['Тема й мета','Повторення','Відеоурок','Конспект','Задачі','Мій розв’язок','Домашнє','Я тут'].map((t,i)=>'<button type="button" data-jump="'+(i+1)+'" class="'+(i+1===(l.position||1)?'active':'')+'"><span class="stepnum '+(l.steps[i]?'checked':'')+'">'+(l.steps[i]?'✓':String(i+1).padStart(2,'0'))+'</span>'+t+'</button>').join('')+'<p class="keyhint">Ctrl / ⌘ + Enter — завершити крок</p></aside><div class="step-content">'+
  step(1,'Тема й мета',readText(l.goal))+
@@ -418,21 +543,32 @@ function restorePosition(){if(pendingPosition===null)return;let n=pendingPositio
 function setField(obj,path,value){let parts=path.split('.');let cur=obj;for(let p of parts.slice(0,-1)){if(cur[p]==null)return;cur=cur[p]}cur[parts.at(-1)]=value}
 document.addEventListener('input',e=>{
  if(modal.open&&e.target.closest('#editForm')){draftSave();return}
+ if(modal.open&&e.target.closest('#directorForm')){let f=$('#directorForm');try{localStorage.setItem(f.dataset.draftKey,JSON.stringify(Object.fromEntries(new FormData(f))))}catch{}return}
  if(role==='teacher'&&e.target.dataset.field==='notes'&&$('#notesPreview'))$('#notesPreview').innerHTML=notesView(e.target.value,'teacher-note');
+ if(role==='teacher'&&/^tasks\.\d+\.(text|hint|url)$/.test(e.target.dataset.field||'')){let l=activeLesson(),i=e.target.dataset.field.split('.')[1];if(l){delete director.taskProof[l.id+':'+i];saveDirector()}}
  if(role==='director')return;
+ if(role==='student'&&/^surpriseAnswers\.\d+$/.test(e.target.dataset.field||'')){if(director.surprise&&today()>=director.surprise.date){let n=e.target.dataset.field.split('.')[1];director.surpriseAnswers[director.surprise.id+':'+n]=e.target.value;saveDirector()}return}
  if(role==='student'&&!/^(answers\.[01]|solution|explanation|homeDone|present|rating)$/.test(e.target.dataset.field||''))return;
  let l=activeLesson(),f=e.target.dataset.field;if(!l||!f)return;
  let v=e.target.type==='checkbox'?e.target.checked:f==='rating'?Number(e.target.value):e.target.value;
  setField(l,f,v);save();
 });
+document.addEventListener('toggle',e=>{
+ if(e.target.matches('details[data-hint-task]')&&e.target.open&&role==='student'){
+  let l=activeLesson();if(!l)return;let id=l.id+':'+e.target.dataset.hintTask;director.taskProof[id]??={passed:false};director.taskProof[id].hintViewed=true;director.taskProof[id].noHint=false;director.taskProof[id].passed=false;saveDirector();
+  let check=e.target.parentElement?.querySelector('[data-no-hint="'+e.target.dataset.hintTask+'"]');if(check)check.checked=false;
+ }
+},true);
 document.addEventListener('change',e=>{
+ if(e.target.dataset.noHint!==undefined&&role==='student'){let l=activeLesson(),id=l.id+':'+e.target.dataset.noHint,p=director.taskProof[id]??={passed:false};if(e.target.checked&&p.hintViewed){e.target.checked=false;notify('Цю задачу вже відкривали з підказкою.');return}p.noHint=e.target.checked;saveDirector();return}
+ if(e.target.dataset.examTask!==undefined){let [,id]=route().split('/'),x=director.exams.find(a=>a.id===id);if(x){x.results[Number(e.target.dataset.examTask)]=e.target.checked;saveDirector()}return}
  let l=activeLesson();if(!l||role!=='student')return;
  if(e.target.dataset.step!==undefined){l.steps[Number(e.target.dataset.step)]=e.target.checked;save();syncStepMarks(l);let bar=$('.progress i');if(bar)bar.style.width=l.steps.filter(Boolean).length/7*100+'%';let sub=$('.progress + .subtle');if(sub)sub.textContent='Кроків виконано: '+l.steps.filter(Boolean).length+' із 7'}
  if(e.target.dataset.field==='rating'||e.target.dataset.field==='homeDone'){setField(l,e.target.dataset.field,e.target.type==='checkbox'?e.target.checked:Number(e.target.value));save()}
 });
 let scrollQueued=false;
 window.addEventListener('scroll',()=>{if(scrollQueued)return;scrollQueued=true;requestAnimationFrame(()=>{scrollQueued=false;let l=activeLesson();if(!l||role!=='student')return;let n=1;for(let i=1;i<=8;i++){let el=$('#step'+i);if(el&&el.getBoundingClientRect().top<150)n=i}if(l.position!==n){l.position=n;save()}})},{passive:true});
-document.addEventListener('submit',e=>{if(e.target.id==='editForm')submitForm(e)});
+document.addEventListener('submit',e=>{if(e.target.id==='editForm')submitForm(e);if(e.target.id==='directorForm'){e.preventDefault();handleDirectorForm(e.target)}});
 document.addEventListener('click',e=>{
  const note=e.target.closest('[data-note-jump]');if(note){document.getElementById(note.dataset.noteJump)?.scrollIntoView({behavior:'smooth'});return}
  const jump=e.target.closest('[data-jump]');
@@ -440,6 +576,8 @@ document.addEventListener('click',e=>{
  let b=e.target.closest('[data-go],[data-act]');if(!b)return;
  if(b.dataset.go){go(b.dataset.go);return}
  let a=b.dataset.act,id=b.dataset.id,l=activeLesson();
+ if((role==='director'&&['new-order','edit-order','delete-order','new-surprise','delete-surprise','new-exam','new-meeting','delete-meeting','new-award','delete-award','new-holiday','delete-holiday','edit-letter','print','open-exam','exam-start','exam-pause','exam-resume','exam-finish'].includes(a))||(role!=='director'&&['exam-start','exam-pause','exam-resume','exam-finish','open-exam','print'].includes(a))){directorAction(a,id);return}
+ if(a==='task-proof'&&role==='student'){let taskLesson=activeLesson();let p=director.taskProof[taskLesson.id+':'+id];if(!p?.noHint||p.hintViewed){notify('Зарахуйте задачу лише після самостійного розв’язку без підказки.');return}p.passed=!p.passed;p.completedAt=today();saveDirector();render();return}
  if(role==='student'&&(['newLesson','editLesson','delLesson','addTask','delTask','teacherOpen'].includes(a)||(['addRecord','editRecord','delRecord'].includes(a)&&(id==='sundays'||id.startsWith('sundays/')))))return;
  if(role!=='director'&&(['addRecord','editRecord','delRecord'].includes(a)&&(id==='sundays'||id.startsWith('sundays/'))))return;
  if(role==='director'&&['addTask','delTask','finish'].includes(a))return;
@@ -449,24 +587,24 @@ document.addEventListener('click',e=>{
  case 'teacherOpen':role='teacher';try{sessionStorage.setItem('abtr-workspace-role',role)}catch{}updateRoleUI();pendingPosition=0;go('lesson/'+id);break;
  case 'newLesson':showForm('lesson');break;
  case 'editLesson':showForm('lesson',id);break;
- case 'delLesson':if(confirm('Видалити урок і всі його записи?')){data.lessons=data.lessons.filter(x=>x.id!==id);save();render()}break;
+ case 'delLesson':if(confirm('Видалити урок і всі його записи?')){data.lessons=data.lessons.filter(x=>x.id!==id);delete director.lessonCompleted[id];for(const k of Object.keys(director.taskProof))if(k.startsWith(id+':'))delete director.taskProof[k];saveDirector();save();render()}break;
  case 'close':modal.close();modalSpec=null;break;
  case 'addRecord':showForm(id);break;
  case 'editRecord':{let [k,i]=id.split('/');showForm(k,i);break}
  case 'delRecord':{let [k,i]=id.split('/');if(confirm('Видалити цей запис?')){data[k]=data[k].filter(x=>x.id!==i);save();render()}break}
  case 'fix':{let m=data.mistakes.find(x=>x.id===id);if(m){m.fixed=!m.fixed;save();render()}break}
  case 'refresh':if(l){let y=window.scrollY;render();window.scrollTo(0,y)}break;
- case 'addTask':if(l){l.tasks.push({text:'',url:'',hint:''});save();let y=window.scrollY;render();window.scrollTo(0,y);let fields=document.querySelectorAll('[data-field$=".text"]');fields[fields.length-1]?.focus()}break;
- case 'delTask':if(l&&confirm('Видалити задачу?')){l.tasks.splice(Number(id),1);save();let y=window.scrollY;render();window.scrollTo(0,y)}break;
+ case 'addTask':if(l&&role==='teacher'){l.tasks.push({text:'',url:'',hint:''});save();let y=window.scrollY;render();window.scrollTo(0,y);let fields=document.querySelectorAll('[data-field$=".text"]');fields[fields.length-1]?.focus()}break;
+ case 'delTask':if(l&&role==='teacher'&&confirm('Видалити задачу?')){for(let j=Number(id);j<l.tasks.length;j++)delete director.taskProof[l.id+':'+j];saveDirector();l.tasks.splice(Number(id),1);save();let y=window.scrollY;render();window.scrollTo(0,y)}break;
  case 'resume':if(l)$('#step'+Math.min(l.position||1,8))?.scrollIntoView({behavior:'smooth'});break;
- case 'finish':if(l){if(!l.rating){notify('Оберіть оцінку розуміння від 1 до 12.');break}if(!l.done){l.done=true;l.steps.fill(true);l.position=8;save();let y=window.scrollY;render();window.scrollTo(0,y);notify('✓ Урок завершено! Гарна робота.')}}break;
+ case 'finish':if(l){if(!l.rating){notify('Оберіть оцінку розуміння від 1 до 12.');break}if(!l.done){l.done=true;director.lessonCompleted[l.id]=today();saveDirector();l.steps.fill(true);l.position=8;save();let y=window.scrollY;render();window.scrollTo(0,y);notify('✓ Урок завершено! Гарна робота.')}}break;
  }
 });
-$('#export').addEventListener('click',()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='always-best-result-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+$('#export').addEventListener('click',()=>{let blob=new Blob([JSON.stringify({...data,director},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='always-best-result-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 $('#import').addEventListener('click',()=>{if(role==='director')$('#file').click()});
 $('#file').addEventListener('change',async e=>{
  let file=e.target.files[0];e.target.value='';if(!file||role!=='director')return;
- try{let incoming=JSON.parse(await file.text());if(!valid(incoming))throw Error();if(confirm('Замінити поточні дані даними з JSON?')){data=incoming;save();go('home');notify('Дані імпортовано')}}catch{notify('Цей JSON не відповідає формату щоденника.')}
+ try{let incoming=JSON.parse(await file.text());let incomingDirector=incoming.director;delete incoming.director;if(!valid(incoming))throw Error();if(confirm('Замінити поточні дані даними з JSON?')){data=incoming;if(validDirector(incomingDirector))director=incomingDirector;save();saveDirector();go('home');notify('Дані імпортовано')}}catch{notify('Цей JSON не відповідає формату щоденника.')}
 });
 function syncStepMarks(l){
  document.querySelectorAll('[data-jump]').forEach(b=>{let i=Number(b.dataset.jump)-1,num=b.querySelector('.stepnum');if(num&&i<7){num.textContent=l.steps[i]?'✓':String(i+1).padStart(2,'0');num.classList.toggle('checked',l.steps[i])}});
