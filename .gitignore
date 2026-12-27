@@ -1,0 +1,8 @@
+.env
+bot_state.sqlite3
+bot_state.sqlite3-shm
+bot_state.sqlite3-wal
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
